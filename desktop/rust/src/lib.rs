@@ -220,6 +220,16 @@ mod tests {
             true
         ));
         assert!(!security::is_safe_playback_url("https://1.1.1.1/a.mp4", true));
+        assert!(security::is_safe_playback_url(
+            "https://110.42.52.12/doapi/m3u8/x.m3u8",
+            false
+        ));
+        assert!(!security::is_safe_playback_url("https://127.0.0.1/a.m3u8", false));
+        assert!(!security::is_safe_playback_url(
+            "https://192.168.1.2/a.m3u8",
+            false
+        ));
+        assert!(!security::is_safe_playback_url("https://[::1]/a.m3u8", false));
         assert!(!security::is_safe_playback_url("file:///etc/passwd", false));
 
         // Parent-domain cookieShare matching (.qq.com shared from y.qq.com -> u.y.qq.com)
