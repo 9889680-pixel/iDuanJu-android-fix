@@ -832,6 +832,7 @@ impl CoreEngine {
                         hls_key_bytes: None,
                         inline_manifest: None,
                         image_transform: None,
+                        direct: plugin.manifest.permissions.prefers_direct(),
                     }));
                     let poster = {
                         let p_raw = str_field(item.get("poster"));
@@ -1038,6 +1039,7 @@ impl CoreEngine {
                         hls_key_bytes,
                         inline_manifest,
                         image_transform: None,
+                        direct: plugin.manifest.permissions.prefers_direct(),
                     }))
                 } else {
                     Some(url.clone())

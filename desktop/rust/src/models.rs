@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-pub const APP_VERSION: &str = "1.0.28";
+pub const APP_VERSION: &str = "1.0.29";
 pub const PLUGIN_COMPAT_VERSION: &str = "1.6.50";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -67,6 +67,17 @@ pub struct PluginPermissions {
     pub login: Option<bool>,
     #[serde(default)]
     pub cookie_share: Option<Vec<CookieShareRule>>,
+    /// Optional proxy policy: `"system"` (default) or `"direct"` (bypass system/manual proxy).
+    #[serde(default)]
+    pub proxy: Option<String>,
+}
+
+impl PluginPermissions {
+    pub fn prefers_direct(&self) -> bool {
+        self.proxy
+            .as_deref()
+            .is_some_and(|p| p.trim().eq_ignore_ascii_case("direct"))
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
