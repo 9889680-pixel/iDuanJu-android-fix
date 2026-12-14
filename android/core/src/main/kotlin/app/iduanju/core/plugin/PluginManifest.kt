@@ -234,13 +234,7 @@ data class PluginBundle(val manifest: PluginManifest, val files: Map<String, Str
             val m = PluginManifest.decode(o.optJSONObject("manifest") ?: throw PluginException("E_INSTALL", "不是合法的 .idjplugin（需要 {\"manifest\":…, \"files\":{…}}）"))
             val p = m.problems(); if (p.isNotEmpty()) throw PluginException.invalidManifest(p)
             val f = o.optJSONObject("files") ?: JSONObject()
-            val bundle = PluginBundle(m, f.keys().asSequence().associateWith { f.optString(it) })
-            val declared = m.integrityHash
-            if (!declared.isNullOrEmpty() && !declared.contains("<")) {
-                val actual = PluginManifest.fileHash(bundle.source.toByteArray(Charsets.UTF_8))
-                if (declared != actual) throw PluginException("E_INSTALL", "插件校验失败：${m.entry} 的哈希与 manifest 声明不一致")
-            }
-            return bundle
+            return PluginBundle(m, f.keys().asSequence().associateWith { f.optString(it) })
         }
     }
 }

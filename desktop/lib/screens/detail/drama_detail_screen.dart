@@ -414,7 +414,14 @@ class _DramaDetailScreenState extends State<DramaDetailScreen> {
                                       style: TextStyle(color: c.accent, fontSize: 13, fontWeight: FontWeight.w700),
                                     ),
                                   ...detail.tags.map(
-                                    (t) => Text('#$t', style: TextStyle(color: c.secondary, fontSize: 13)),
+                                    (t) => InkWell(
+                                      borderRadius: BorderRadius.circular(6),
+                                      onTap: () => ctrl.openSearch(t, pluginId: detail.pluginId),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                        child: Text('#$t', style: TextStyle(color: c.secondary, fontSize: 13)),
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -689,68 +696,185 @@ class _DramaDetailScreenState extends State<DramaDetailScreen> {
   }
 }
 
-class _RichNestedListSection extends StatelessWidget {
+class _RichNestedListSection extends StatefulWidget {
   final List<MediaItem> items;
   final AppController ctrl;
 
   const _RichNestedListSection({required this.items, required this.ctrl});
 
   @override
+  State<_RichNestedListSection> createState() => _RichNestedListSectionState();
+}
+
+class _RichNestedListSectionState extends State<_RichNestedListSection> {
+  bool _gridMode = true;
+
+  bool get _prefersLandscape {
+    final sample = widget.items.take(8).toList();
+    final wide = sample.where((x) => x.orientation == 'landscape').length;
+    return wide >= ((sample.length + 1) ~/ 2).clamp(1, 8);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.idj;
+    final items = widget.items;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: items.map((item) {
-        final meta = item.remarks.isNotEmpty ? item.remarks : item.displayMeta;
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: YMControlSurface(
-            radius: 14,
-            padding: const EdgeInsets.all(10),
-            onTap: () => ctrl.openDetail(item),
-            child: Row(
-              children: [
-                if (item.cover.isNotEmpty) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.network(
-                      item.cover,
-                      width: 112,
-                      height: 70,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(width: 112, height: 70, color: c.surface),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: c.text, fontSize: 14.5, fontWeight: FontWeight.w700),
-                      ),
-                      if (meta.isNotEmpty) ...[
-                        const SizedBox(height: 5),
-                        Text(
-                          meta,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: c.secondary, fontSize: 12),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                Icon(Icons.chevron_right_rounded, color: c.tertiary, size: 18),
-              ],
+      children: [
+        Row(
+          children: [
+            Text('作品列表', style: TextStyle(color: c.text, fontSize: 17, fontWeight: FontWeight.w800)),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(999)),
+              child: Text('共 ${items.length} 部', style: TextStyle(color: c.secondary, fontSize: 12, fontWeight: FontWeight.w600)),
             ),
-          ),
-        );
-      }).toList(),
+            const Spacer(),
+            YMControlSurface(
+              circle: true,
+              width: 34,
+              height: 34,
+              tooltip: _gridMode ? '切换为列表视图' : '切换为海报网格',
+              onTap: () => setState(() => _gridMode = !_gridMode),
+              child: Icon(_gridMode ? Icons.view_list_rounded : Icons.grid_view_rounded, color: c.secondary, size: 18),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (_gridMode)
+          LayoutBuilder(
+            builder: (_, constraints) {
+              final isWide = _prefersLandscape;
+              final cols = isWide
+                  ? (constraints.maxWidth >= 820 ? 3 : 2)
+                  : (constraints.maxWidth >= 820 ? 4 : 3);
+              final aspect = isWide ? (16 / 9) : (3 / 4);
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: items.length,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: cols,
+                  crossAxisSpacing: 14,
+                  mainAxisSpacing: 16,
+                  childAspectRatio: isWide ? 1.12 : 0.56,
+                ),
+                itemBuilder: (_, idx) {
+                  final item = items[idx];
+                  final meta = item.remarks.isNotEmpty ? item.remarks : item.displayMeta;
+                  final badge = meta.split('·').first.trim();
+                  return MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      onTap: () => widget.ctrl.openDetail(item),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AspectRatio(
+                            aspectRatio: aspect,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  if (item.cover.isNotEmpty)
+                                    Image.network(
+                                      item.cover,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, _, _) => Container(color: c.surface),
+                                    )
+                                  else
+                                    Container(color: c.surface),
+                                  if (badge.isNotEmpty && badge.length <= 12)
+                                    Positioned(
+                                      right: 6,
+                                      bottom: 6,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withValues(alpha: 0.70),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(badge, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700)),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: c.text, fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.3),
+                          ),
+                          if (meta.isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.secondary, fontSize: 11.5)),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          )
+        else
+          ...items.map((item) {
+            final meta = item.remarks.isNotEmpty ? item.remarks : item.displayMeta;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: YMControlSurface(
+                radius: 14,
+                padding: const EdgeInsets.all(10),
+                onTap: () => widget.ctrl.openDetail(item),
+                child: Row(
+                  children: [
+                    if (item.cover.isNotEmpty) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.network(
+                          item.cover,
+                          width: 136,
+                          height: 80,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(width: 136, height: 80, color: c.surface),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: c.text, fontSize: 14.5, fontWeight: FontWeight.w700),
+                          ),
+                          if (meta.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              meta,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: c.secondary, fontSize: 12),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+      ],
     );
   }
 }

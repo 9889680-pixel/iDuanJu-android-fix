@@ -649,6 +649,14 @@ struct JSVideoProvider: SiteProvider {
         det.blocks = await parseDetailBlocks(o["blocks"])
         if PluginOut.s(o["mode"], max: 20).lowercased() == "list" {
             det.nestedItems = PluginOut.unique(((o["items"] as? [[String: Any]]) ?? []).prefix(120).compactMap(series)) { $0.id }
+            if !det.nestedItems.isEmpty {
+                if det.cover.isEmpty, let firstCover = det.nestedItems.first(where: { !$0.cover.isEmpty })?.cover {
+                    det.cover = firstCover
+                }
+                if epLabel.isEmpty {
+                    det.episodeLabel = "共 \(det.nestedItems.count) 部作品"
+                }
+            }
         }
         return det
     }

@@ -95,13 +95,13 @@ struct RootTabView: View {
             let useNativeLiquidTabBar: Bool = {
                 #if compiler(>=6.2)
                 if #available(iOS 26.0, *) {
-                    return theme.visualTheme == .liquidGlass && !metrics.useRail
+                    return theme.visualTheme == .liquidGlass
                 }
                 #endif
                 return false
             }()
             let showNav = RootTabNavVisibility.shouldShowNav(pathIsEmpty: paths[tab].isEmpty, atRoot: atRoot[tab])
-            let showRail = showNav && metrics.useRail
+            let showRail = showNav && metrics.useRail && !useNativeLiquidTabBar
             let showBottomBar = showNav && !metrics.useRail && !useNativeLiquidTabBar
             let rootBg = STVTheme.bg
             let playerExpanded = musicPlayer.showFullPlayer
@@ -127,11 +127,6 @@ struct RootTabView: View {
                     .tint(STVTheme.accent)
                     .overlay(alignment: .bottom) {
                         if !useNativeLiquidTabBar {
-                            // On asymmetric horizontal-cutout screens (e.g. iPhone Duo folded outer display with a
-                            // top-right cutout), center the bottom dock across the full physical width since the
-                            // bottom edge has no cutout, and lock mini-bars to GlassTabBar's exact 440pt max width.
-                            let fullBottomWidth = geo.size.width + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing
-                            let bottomCenterShift = (geo.safeAreaInsets.trailing - geo.safeAreaInsets.leading) * 0.5
                             ZStack(alignment: .bottom) {
                                 // Keep GlassTabBar stably mounted on compact widths instead of tearing down /
                                 // re-inserting LiquidGlassGroup mid-swipe-back, which can leave the bar invisible on iOS 18/26.
@@ -161,20 +156,18 @@ struct RootTabView: View {
                                         .animation(DS.motion(DS.select, reduce: reduceMotion), value: showBottomBar)
                                 }
                             }
-                            .frame(width: fullBottomWidth)
-                            .offset(x: bottomCenterShift)
                             .animation(DS.motion(DS.select, reduce: reduceMotion), value: musicPlayer.shouldShowGlobalMiniBar)
                             .animation(DS.motion(DS.select, reduce: reduceMotion), value: novelAudio.shouldShowGlobalMiniBar)
                         }
                     }
                     .overlay(alignment: .bottomTrailing) {
-                        if metrics.useRail && novelAudio.shouldShowGlobalMiniBar && !playerExpanded {
+                        if !useNativeLiquidTabBar && metrics.useRail && novelAudio.shouldShowGlobalMiniBar && !playerExpanded {
                             NovelAudioMiniPlayerBar()
                                 .frame(maxWidth: 360)
                                 .padding(.trailing, 20)
                                 .padding(.bottom, 16)
                                 .transition(DS.transition(.move(edge: .bottom).combined(with: .opacity), reduce: reduceMotion))
-                        } else if metrics.useRail && musicPlayer.shouldShowGlobalMiniBar && !playerExpanded {
+                        } else if !useNativeLiquidTabBar && metrics.useRail && musicPlayer.shouldShowGlobalMiniBar && !playerExpanded {
                             MusicMiniPlayerBar(playerNS: musicPlayerNS)
                                 .frame(maxWidth: 560)
                                 .padding(.trailing, 20)
@@ -205,7 +198,7 @@ struct RootTabView: View {
                     .compatOnChange(of: colorScheme) { _ in
                         StatusBarGate.shared.refreshAppearance()
                     }
-                    if metrics.useRail {
+                    if !useNativeLiquidTabBar && metrics.useRail {
                         GlassNavigationRail(selection: $tab, items: navItems, searchTag: Self.searchTabId) { i in
                             handleTabReselect(i)
                         }
@@ -335,6 +328,7 @@ struct RootTabView: View {
                 }
             }
         }
+        .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
         .modifier(NativeLiquidTabAccessoryModifier(
             isEnabled: hasAccessory,

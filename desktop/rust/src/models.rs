@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-pub const APP_VERSION: &str = "1.0.30";
+pub const APP_VERSION: &str = "1.0.31";
 pub const PLUGIN_COMPAT_VERSION: &str = "1.6.50";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -1070,6 +1070,8 @@ pub struct AppSettings {
     pub font_preset: String, // "bundled" | "system"
     #[serde(default = "default_music_eq")]
     pub music_eq_preset: String, // "flat" | "bass" | "pop" | "rock" | "jazz" | "surround" | "vocal"
+    #[serde(default = "default_music_quality")]
+    pub music_preferred_quality: String, // "standard" | "high" | "lossless" | "hires"
     #[serde(default = "default_music_play_mode")]
     pub music_play_mode: String, // "loop" | "single" | "shuffle"
     #[serde(default)]
@@ -1156,6 +1158,9 @@ fn default_font_preset() -> String {
 fn default_music_eq() -> String {
     "flat".to_string()
 }
+fn default_music_quality() -> String {
+    "high".to_string()
+}
 fn default_music_play_mode() -> String {
     "loop".to_string()
 }
@@ -1189,6 +1194,7 @@ impl Default for AppSettings {
             prebuffer_episodes: default_prebuffer_episodes(),
             font_preset: default_font_preset(),
             music_eq_preset: default_music_eq(),
+            music_preferred_quality: default_music_quality(),
             music_play_mode: default_music_play_mode(),
             close_to_tray: false,
             onboarding_completed: false,

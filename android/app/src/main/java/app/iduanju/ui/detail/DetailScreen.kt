@@ -28,6 +28,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Fullscreen
@@ -1151,8 +1153,14 @@ private fun DetailBody(
     if (uniqueTags.isNotEmpty()) {
         LazyRow(Modifier.padding(top = 14.dp), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             items(uniqueTags, key = { it }) { t ->
-                Box(Modifier.height(24.dp).clip(RoundedCornerShape(7.dp)).background(c.glass).padding(horizontal = 9.dp), contentAlignment = Alignment.Center) {
-                    Text(t, color = c.secondary, fontSize = 11.5.sp)
+                Box(
+                    Modifier.height(24.dp).clip(RoundedCornerShape(7.dp)).background(c.glass)
+                        .border(0.6.dp, c.hairline, RoundedCornerShape(7.dp))
+                        .clickable { go(actorSearchRoute(t, sid)) }
+                        .padding(horizontal = 9.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("#$t", color = c.secondary, fontSize = 11.5.sp, maxLines = 1)
                 }
             }
         }
@@ -1211,37 +1219,131 @@ private fun RichNestedListSection(
     onOpenSeries: (String) -> Unit,
 ) {
     val c = IdjThemeColors
+    var gridMode by remember { mutableStateOf(true) }
+    val prefersLandscape = remember(items) {
+        val sample = items.take(8)
+        val wide = sample.count { it.orientation.equals("landscape", ignoreCase = true) || it.duration > 0 }
+        wide >= ((sample.size + 1) / 2).coerceAtLeast(1)
+    }
+
     Column(
         Modifier.fillMaxWidth().padding(horizontal = horizontalPadding).padding(top = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items.forEach { item ->
-            Row(
-                Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(c.card)
-                    .border(0.7.dp, c.hairline, RoundedCornerShape(14.dp))
-                    .pressClick(0.985f, label = item.title) {
-                        app.iduanju.data.Catalog.rememberPreview(item.seriesId, item.title, item.cover)
-                        onOpenSeries(item.seriesId)
-                    }
-                    .padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("作品列表", color = c.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "共 ${items.size} 部",
+                color = c.secondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(CircleShape).background(c.glass).padding(horizontal = 9.dp, vertical = 3.dp),
+            )
+            Spacer(Modifier.weight(1f))
+            Box(
+                Modifier.size(34.dp).clip(CircleShape).background(c.glass)
+                    .pressClick(label = if (gridMode) "切换为列表视图" else "切换为网格视图") { gridMode = !gridMode },
+                contentAlignment = Alignment.Center,
             ) {
-                if (item.cover.isNotEmpty()) {
-                    Box(Modifier.size(112.dp, 70.dp).clip(RoundedCornerShape(10.dp)).background(c.glass)) {
-                        AsyncImage(item.cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Icon(
+                    if (gridMode) Icons.AutoMirrored.Rounded.ViewList else Icons.Filled.GridView,
+                    null,
+                    tint = c.secondary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+
+        if (gridMode) {
+            val cols = if (prefersLandscape) 2 else 3
+            val aspect = if (prefersLandscape) 16f / 9f else 3f / 4f
+            items.chunked(cols).forEach { rowItems ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    rowItems.forEach { item ->
+                        val meta = item.subtitle?.takeIf { it.isNotBlank() } ?: item.tags.take(2).joinToString(" · ")
+                        val badge = meta.substringBefore("·").trim().takeIf { it.isNotEmpty() && it.length <= 12 }
+                        Column(
+                            Modifier.weight(1f)
+                                .pressClick(0.98f, label = item.title) {
+                                    app.iduanju.data.Catalog.rememberPreview(item.seriesId, item.title, item.cover)
+                                    onOpenSeries(item.seriesId)
+                                },
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(
+                                Modifier.fillMaxWidth().aspectRatio(aspect)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(c.glass)
+                                    .border(0.6.dp, c.hairline, RoundedCornerShape(12.dp)),
+                            ) {
+                                if (item.cover.isNotEmpty()) {
+                                    AsyncImage(item.cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                }
+                                if (badge != null) {
+                                    Text(
+                                        badge,
+                                        color = Color.White,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(Color.Black.copy(0.68f))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
+                            }
+                            Text(
+                                item.title,
+                                color = c.text,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2,
+                                lineHeight = 18.sp,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (meta.isNotEmpty()) {
+                                Text(meta, color = c.secondary, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                    repeat(cols - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        } else {
+            items.forEach { item ->
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(c.card)
+                        .border(0.7.dp, c.hairline, RoundedCornerShape(14.dp))
+                        .pressClick(0.985f, label = item.title) {
+                            app.iduanju.data.Catalog.rememberPreview(item.seriesId, item.title, item.cover)
+                            onOpenSeries(item.seriesId)
+                        }
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (item.cover.isNotEmpty()) {
+                        Box(Modifier.size(136.dp, 80.dp).clip(RoundedCornerShape(10.dp)).background(c.glass)) {
+                            AsyncImage(item.cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(item.title, color = c.text, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        val meta = item.subtitle?.takeIf { it.isNotBlank() } ?: item.tags.take(2).joinToString(" · ")
+                        if (meta.isNotEmpty()) {
+                            Text(meta, color = c.secondary, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(item.title, color = c.text, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    val meta = item.subtitle?.takeIf { it.isNotBlank() } ?: item.tags.take(2).joinToString(" · ")
-                    if (meta.isNotEmpty()) {
-                        Text(meta, color = c.secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiary, modifier = Modifier.size(18.dp))
             }
         }
     }

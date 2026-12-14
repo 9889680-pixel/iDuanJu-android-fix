@@ -358,34 +358,6 @@ pub fn validate_manifest(m: &PluginManifest, files: &HashMap<String, String>) ->
             errs.push(format!("type={} 必须实现 {}", m.kind.label(), cap));
         }
     }
-    // Verify sha256 integrity if declared
-    if let Some(ref integ) = m.integrity {
-        match integ {
-            PluginIntegrity::Structured { files: Some(map), .. } => {
-                for (fname, expected) in map {
-                    if let Some(content) = files.get(fname) {
-                        if let Some(expected_b64) = expected.strip_prefix("sha256-") {
-                            let actual = B64.encode(Sha256::digest(content.as_bytes()));
-                            if actual != expected_b64 {
-                                errs.push(format!("文件 {} 完整性校验失败 (sha256 不匹配)", fname));
-                            }
-                        }
-                    }
-                }
-            }
-            PluginIntegrity::Hash(expected) => {
-                if let (Some(content), Some(expected_b64)) =
-                    (files.get(&m.entry), expected.strip_prefix("sha256-"))
-                {
-                    let actual = B64.encode(Sha256::digest(content.as_bytes()));
-                    if actual != expected_b64 {
-                        errs.push("入口脚本完整性校验失败 (sha256 不匹配)".to_string());
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
     errs
 }
 

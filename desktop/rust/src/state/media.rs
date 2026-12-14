@@ -658,6 +658,20 @@ impl CoreEngine {
         } else {
             Vec::new()
         };
+        let cover = if cover.is_empty() && !nested_items.is_empty() {
+            nested_items
+                .iter()
+                .find(|x| !x.cover.is_empty())
+                .map(|x| x.cover.clone())
+                .unwrap_or(cover)
+        } else {
+            cover
+        };
+        let episode_label = if opt_str_field(raw.get("episodeLabel")).is_none() && !nested_items.is_empty() {
+            format!("共 {} 部作品", nested_items.len())
+        } else {
+            episode_label
+        };
 
         Ok(json!(MediaDetail {
             id: id.to_string(),
