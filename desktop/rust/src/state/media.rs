@@ -671,6 +671,7 @@ impl CoreEngine {
             hot_text: str_field(raw.get("hotText")),
             favorite_count: raw.get("favoriteCount").and_then(|v| v.as_i64()).unwrap_or(0),
             episode_label,
+            release_time: raw.get("releaseTime").and_then(|v| v.as_i64()).unwrap_or(0),
             total_eps,
             tags: str_vec(raw.get("tags")),
             actors,
@@ -780,7 +781,8 @@ impl CoreEngine {
                         ..Default::default()
                     });
                 }
-                "video" => {
+                "video" | "audio" => {
+                    let is_audio = kind == "audio";
                     let raw_u = str_field(item.get("url"));
                     let Ok(parsed) = Url::parse(&raw_u) else {
                         continue;
@@ -809,6 +811,8 @@ impl CoreEngine {
                         .unwrap_or_else(|| {
                             if lower_u.contains(".m3u8") {
                                 "hls".into()
+                            } else if is_audio {
+                                "mp3".into()
                             } else {
                                 "mp4".into()
                             }
@@ -859,7 +863,7 @@ impl CoreEngine {
                     };
                     let caption = opt_str_field(item.get("caption")).map(|s| s.chars().take(300).collect());
                     blocks.push(DetailBlock {
-                        kind: "video".into(),
+                        kind: if is_audio { "audio".into() } else { "video".into() },
                         url: Some(raw_u),
                         proxied_url,
                         format: Some(if is_hls { "hls".into() } else { fmt }),

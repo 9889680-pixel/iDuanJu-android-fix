@@ -129,7 +129,7 @@ extension View {
     }
     func routes() -> some View {
         navigationDestination(for: Route.self) { r in
-            Group {
+            ZStack {
                 switch r {
                 case .series(let s): DramaDetailView(series: s)
                 case .board(let b): BoardListView(board: b)
@@ -182,6 +182,30 @@ extension View {
                 }
             }
             .toolbar(.hidden, for: .tabBar)
+            .background(HideBottomBarHelper().frame(width: 0, height: 0).allowsHitTesting(false))
+        }
+    }
+}
+
+/// Ensures UIKit's `hidesBottomBarWhenPushed` is set on the pushed hosting controller so iOS 26/27
+/// native Liquid Glass TabView reliably hides the bottom bar on every secondary route.
+private struct HideBottomBarHelper: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> HelperVC { HelperVC() }
+    func updateUIViewController(_ uiViewController: HelperVC, context: Context) {
+        uiViewController.applyHide()
+    }
+    final class HelperVC: UIViewController {
+        override func willMove(toParent parent: UIViewController?) {
+            super.willMove(toParent: parent)
+            parent?.hidesBottomBarWhenPushed = true
+        }
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            applyHide()
+        }
+        func applyHide() {
+            parent?.hidesBottomBarWhenPushed = true
+            navigationController?.topViewController?.hidesBottomBarWhenPushed = true
         }
     }
 }

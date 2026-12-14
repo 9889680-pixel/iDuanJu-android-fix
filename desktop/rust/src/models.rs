@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-pub const APP_VERSION: &str = "1.0.29";
+pub const APP_VERSION: &str = "1.0.30";
 pub const PLUGIN_COMPAT_VERSION: &str = "1.6.50";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -413,6 +413,8 @@ pub struct MediaDetail {
     pub favorite_count: i64,
     #[serde(default)]
     pub episode_label: String,
+    #[serde(default)]
+    pub release_time: i64,
     #[serde(default)]
     pub total_eps: usize,
     #[serde(default)]

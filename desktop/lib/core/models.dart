@@ -616,6 +616,7 @@ class MediaDetail {
   final String hotText;
   final int favoriteCount;
   final String episodeLabel;
+  final int releaseTime;
   final int totalEps;
   final List<String> tags;
   final List<String> actors;
@@ -638,6 +639,7 @@ class MediaDetail {
     this.hotText = '',
     this.favoriteCount = 0,
     this.episodeLabel = '',
+    this.releaseTime = 0,
     this.totalEps = 0,
     required this.tags,
     required this.actors,
@@ -663,6 +665,7 @@ class MediaDetail {
     hotText: (j['hotText'] ?? '').toString(),
     favoriteCount: (j['favoriteCount'] as num?)?.toInt() ?? 0,
     episodeLabel: (j['episodeLabel'] ?? '').toString(),
+    releaseTime: (j['releaseTime'] as num?)?.toInt() ?? 0,
     totalEps: (j['totalEps'] as num?)?.toInt() ?? 0,
     tags: ((j['tags'] as List?) ?? const []).map((e) => e.toString()).toList(),
     actors: ((j['actors'] as List?) ?? const []).map((e) => e.toString()).toList(),
