@@ -21,8 +21,8 @@ android {
         applicationId = "app.iduanju"
         minSdk = MIN_SDK_VERSION
         targetSdk = 35
-        versionCode = 134
-        versionName = "1.0.34-android"
+        versionCode = 135
+        versionName = "1.0.35-android"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     val localKeystore = rootProject.file("../local-plugins/iduanju-local.jks")
@@ -75,6 +75,9 @@ android {
     // 推荐插件: the same .idjplugin bundles the iOS app ships (STV/Resources/Plugins), copied at build time
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/idj-assets"))
     sourceSets["main"].java.srcDir(if (withTdlib) "src/tdlib/java" else "src/notdlib/java")
+}
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose_compiler_config.conf"))
 }
 val copyBundledPlugins by tasks.registering {
     val srcDir = rootProject.file("../STV/Resources/Plugins")
