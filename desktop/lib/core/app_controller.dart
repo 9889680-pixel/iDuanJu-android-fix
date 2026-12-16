@@ -248,13 +248,8 @@ class AppController extends ChangeNotifier {
   Timer? _blackScreenWatchdog;
   final Map<String, _CachedEpisodePlay> _episodePlayCache = {};
   final Set<String> prebufferedEpisodeKeys = {};
-  int? _queuedNextEpisodeIndex;
-  int? _queuedNextLineIndex;
-  String? _queuedNextSid;
-  String? _queuedNextStreamUrl;
-  Map<String, String> _queuedNextStreamHeaders = const {};
-  int _lastPlaylistIndex = 0;
-  bool _manualPlaylistAdvancePending = false;
+  int _prebufferScheduledGen = -1;
+  bool _advancingFromCompletion = false;
   double _lastKnownVideoDurationSec = 0.0;
   int danmakuTransitionSeq = 0;
   bool danmakuLastTransitionSeamless = false;
@@ -300,7 +295,7 @@ class AppController extends ChangeNotifier {
   List<AppReleaseInfo> releaseList = const [];
   bool isInstalledWindows = false;
   String? installingReleaseTag;
-  String get appVersion => (core?.appVersion.isNotEmpty ?? false) ? core!.appVersion : '1.0.35';
+  String get appVersion => (core?.appVersion.isNotEmpty ?? false) ? core!.appVersion : '1.0.36';
   final Map<String, Future<bool>> _inflightDomainAuth = {};
   final Map<String, DateTime> _deniedDomainAuthUntil = {};
   Future<void> _domainDialogSerial = Future.value();
@@ -609,9 +604,18 @@ class AppController extends ChangeNotifier {
     _subs.add(
       videoPlayer.stream.completed.listen((done) {
         if (_disposed) return;
-        if (done && !_openingVideo && activeDetail != null && !isPlayingLive) {
+        if (!done) {
+          _advancingFromCompletion = false;
+          return;
+        }
+        if (!_openingVideo && !_advancingFromCompletion && activeDetail != null && !isPlayingLive) {
           final dur = videoPlayer.state.duration;
           final pos = dur > Duration.zero ? dur : videoPlayer.state.position;
+          final stateDurSec = dur.inMilliseconds / 1000.0;
+          final statePosSec = pos.inMilliseconds / 1000.0;
+          final prevDurSec = _lastKnownVideoDurationSec > 0
+              ? _lastKnownVideoDurationSec
+              : (stateDurSec > 0 ? stateDurSec : statePosSec);
           unawaited(_saveCurrentProgress(pos, forceCloudReport: true));
           if (sleepTimerMode == -1) {
             unawaited(videoPlayer.pause().catchError((_) {}));
@@ -620,12 +624,31 @@ class AppController extends ChangeNotifier {
             return;
           }
           final eps = activeDetail!.lines.elementAtOrNull(activeLineIndex)?.episodes ?? const [];
-          if (settings.autoNextEpisode && activeEpisodeIndex + 1 < eps.length) {
-            playEpisode(activeLineIndex, activeEpisodeIndex + 1);
+          final nextEpIdx = AppController.resolveCompletedAutoNextIndex(
+            completed: done,
+            openingVideo: _openingVideo,
+            advancingFromCompletion: _advancingFromCompletion,
+            isPlayingLive: isPlayingLive,
+            autoNextEpisode: settings.autoNextEpisode,
+            sleepTimerMode: sleepTimerMode,
+            activeEpisodeIndex: activeEpisodeIndex,
+            episodeCount: eps.length,
+          );
+          if (nextEpIdx != null) {
+            _advancingFromCompletion = true;
+            unawaited(
+              playEpisode(
+                activeLineIndex,
+                nextEpIdx,
+                seamlessAuto: true,
+                previousEpisodeDurationSec: prevDurSec,
+              ),
+            );
           } else if (eps.isNotEmpty &&
               activeEpisodeIndex == eps.length - 1 &&
               settings.autoContinueNextDrama &&
               !floatingVideoActive) {
+            _advancingFromCompletion = true;
             unawaited(_triggerFinaleAutoContinue(activeDetail!));
           }
         }
@@ -643,30 +666,6 @@ class AppController extends ChangeNotifier {
       videoPlayer.stream.buffer.listen((buf) {
         if (_disposed) return;
         videoBufferedNotifier.value = buf;
-      }),
-    );
-    _subs.add(
-      videoPlayer.stream.playlist.listen((playlist) {
-        if (_disposed) return;
-        final nextPlIdx = playlist.index;
-        if (_openingVideo) {
-          _lastPlaylistIndex = nextPlIdx;
-          return;
-        }
-        if (nextPlIdx > _lastPlaylistIndex &&
-            activeDetail != null &&
-            !isPlayingLive &&
-            !floatingVideoActive &&
-            _queuedNextEpisodeIndex != null &&
-            _queuedNextSid == activeDetail!.sid &&
-            _queuedNextLineIndex == activeLineIndex) {
-          _lastPlaylistIndex = nextPlIdx;
-          final isManual = _manualPlaylistAdvancePending;
-          _manualPlaylistAdvancePending = false;
-          _commitQueuedEpisodeAdvance(seamless: !isManual);
-          return;
-        }
-        _lastPlaylistIndex = nextPlIdx;
       }),
     );
     _subs.add(
@@ -735,8 +734,8 @@ class AppController extends ChangeNotifier {
         await _setMpvProp(platform, 'audio-pitch-correction', 'yes');
         await _setMpvProp(platform, 'hr-seek', 'yes');
         await _setMpvProp(platform, 'audio-stream-silence', 'yes');
-        await _setMpvProp(platform, 'keep-open', 'no');
-        await _setMpvProp(platform, 'prefetch-playlist', 'yes');
+        // media_kit emits `stream.completed` strictly from mpv's `eof-reached` property, which requires keep-open=yes.
+        await _setMpvProp(platform, 'keep-open', 'yes');
         await _setMpvProp(platform, 'cache', 'yes');
         await _setMpvProp(platform, 'demuxer-max-bytes', '67108864');
         await _setMpvProp(platform, 'demuxer-max-back-bytes', '33554432');
@@ -1001,7 +1000,8 @@ class AppController extends ChangeNotifier {
     usingSoftwareFallback = false;
     activePlayResult = null;
     playerError = null;
-    _clearQueuedNextEpisodeState();
+    _prebufferScheduledGen = -1;
+    _advancingFromCompletion = false;
     _lastKnownVideoDurationSec = 0.0;
     selectedExternalSubtitleUrl = null;
     subtitlesDisabled = false;
@@ -1310,6 +1310,24 @@ class AppController extends ChangeNotifier {
 
   static double effectiveRateFor(double speed, {required bool isLive}) =>
       isLive ? 1.0 : speed.clamp(0.5, 3.0).toDouble();
+
+  /// Pure auto-advance resolver used on `videoPlayer.stream.completed` so desktop playback
+  /// deterministically steps to the next episode without playlist-index drift or double-advancing.
+  static int? resolveCompletedAutoNextIndex({
+    required bool completed,
+    required bool openingVideo,
+    required bool advancingFromCompletion,
+    required bool isPlayingLive,
+    required bool autoNextEpisode,
+    required int sleepTimerMode,
+    required int activeEpisodeIndex,
+    required int episodeCount,
+  }) {
+    if (!completed || openingVideo || advancingFromCompletion || isPlayingLive) return null;
+    if (sleepTimerMode == -1 || !autoNextEpisode) return null;
+    final next = activeEpisodeIndex + 1;
+    return (next >= 0 && next < episodeCount) ? next : null;
+  }
 
   static List<(String, String, String)> filterVideoSourceEntries(
     List<InstalledPlugin> visiblePlugins, {
