@@ -310,9 +310,10 @@ fun GlassTabBar(
     // The morphed dock never grabs focus / pops the keyboard by itself; tapping its capsule enters typing mode.
     LaunchedEffect(searchSelected) { if (!searchSelected) focusManager.clearFocus() }
 
+    val dense = items.size >= 6
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         BoxWithConstraints(
-            Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(horizontal = 16.dp),
+            Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(horizontal = if (dense) 10.dp else 16.dp),
         ) {
             val gap = 10.dp
             val circleSize = 58.dp
@@ -343,7 +344,7 @@ fun GlassTabBar(
                                 Modifier
                             },
                         )
-                        .padding(if (t < 0.5f) 5.dp else 0.dp),
+                        .padding(if (t < 0.5f) (if (dense) 4.dp else 5.dp) else 0.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (t < 0.5f) {
@@ -378,9 +379,10 @@ fun GlassTabBar(
                                         Text(
                                             label,
                                             color = if (on) c.text else c.secondary,
-                                            fontSize = 11.sp,
+                                            fontSize = if (dense) 10.sp else 11.sp,
                                             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                                             maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }

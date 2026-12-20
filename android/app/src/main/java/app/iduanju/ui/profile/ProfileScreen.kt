@@ -11,8 +11,10 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.LiveTv
+import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.RssFeed
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -218,7 +220,7 @@ fun ProfileScreen(onOpenDetail: (String) -> Unit = {}) {
                 "WebDAV 多端同步",
                 ProfileIcons.cloud,
                 trailing = ia.webdav.statusBadge ?: "未配置",
-                sub = "iOS / Android 双向合并进度、收藏与已装插件",
+                sub = "iOS / Android 双向合并进度、收藏与插件",
             ) { go("webdav") }
             RowDivider()
             LinkRow(
@@ -576,6 +578,7 @@ private fun ContinueCover(p: WatchProgress, onOpen: (String) -> Unit, onRemove: 
         Column(Modifier.pressLongClick(label = "${p.title}，${p.resumeLabel}", longLabel = "删除观看记录", onLongClick = { menu = true }) { onOpen(p.seriesId) },
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(Modifier.size(112.dp, 150.dp).clip(PosterShape).background(c.glass)) {
+                Icon(Icons.Outlined.Movie, null, tint = c.secondary.copy(alpha = 0.45f), modifier = Modifier.align(Alignment.Center).size(26.dp))
                 AsyncImage(p.cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 Box(Modifier.matchParentSize().background(CoverScrim))
                 Column(Modifier.align(Alignment.BottomCenter).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -597,6 +600,7 @@ internal fun CoverCell(title: String, cover: String, modifier: Modifier = Modifi
     val c = IdjThemeColors
     Column(modifier.pressClick(0.97f, label = title, onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(0.75f).clip(PosterShape).background(c.glass)) {
+            Icon(Icons.Outlined.Movie, null, tint = c.secondary.copy(alpha = 0.45f), modifier = Modifier.align(Alignment.Center).size(26.dp))
             AsyncImage(cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
         Text(title, color = c.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
