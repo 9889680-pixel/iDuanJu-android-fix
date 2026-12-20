@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.iduanju.core.theme.AppAppearanceMode
 
 data class HomeFolder(
     val id: String,
@@ -151,6 +152,73 @@ class SettingsStore(ctx: Context) {
     var adultUnlocked: Boolean
         get() = adultState.value
         set(v) { adultState.value = v; sp.edit().putBoolean("gate.adult", v).apply() }
+    // U14 成人开关拆分（对标 iOS SourceGate：adultChannels / adultManga / huangguo）
+    private val adultChannelsState = mutableStateOf(sp.getBoolean(KEY_ADULT_CHANNELS, adultState.value))
+    var adultChannels: Boolean
+        get() = adultChannelsState.value
+        set(v) { adultChannelsState.value = v; sp.edit().putBoolean(KEY_ADULT_CHANNELS, v).apply() }
+    private val adultMangaState = mutableStateOf(sp.getBoolean(KEY_ADULT_MANGA, adultState.value))
+    var adultManga: Boolean
+        get() = adultMangaState.value
+        set(v) { adultMangaState.value = v; sp.edit().putBoolean(KEY_ADULT_MANGA, v).apply() }
+    private val adultHuangguoState = mutableStateOf(sp.getBoolean(KEY_ADULT_HUANGGUO, adultState.value))
+    var adultHuangguo: Boolean
+        get() = adultHuangguoState.value
+        set(v) { adultHuangguoState.value = v; sp.edit().putBoolean(KEY_ADULT_HUANGGUO, v).apply() }
+    val showAdultChannels: Boolean get() = adultUnlocked && adultChannels && sourceLockUnlocked
+    val showAdultManga: Boolean get() = adultUnlocked && adultManga && sourceLockUnlocked
+    val showHuangguo: Boolean get() = adultUnlocked && adultHuangguo && sourceLockUnlocked
+
+    // U15 隐藏片源锁（源级锁，对标 iOS SourceGate `stv.sources.lock`）
+    private val lockEnabledState = mutableStateOf(sp.getBoolean(KEY_SOURCE_LOCK, false))
+    var lockEnabled: Boolean
+        get() = lockEnabledState.value
+        private set(v) { lockEnabledState.value = v; sp.edit().putBoolean(KEY_SOURCE_LOCK, v).apply() }
+    private val sourceLockUnlockedState = mutableStateOf(!sp.getBoolean(KEY_SOURCE_LOCK, false))
+    var sourceLockUnlocked: Boolean
+        get() = sourceLockUnlockedState.value
+        private set(v) { sourceLockUnlockedState.value = v }
+    val adultVisible: Boolean get() = adultUnlocked && sourceLockUnlocked
+    val needsAuthToTurnOffSourceLock: Boolean get() = lockEnabled && !sourceLockUnlocked
+
+    fun setSourceLock(on: Boolean) {
+        val next = app.iduanju.core.adult.SourceLockState(lockEnabled, sourceLockUnlocked).setLock(on)
+        lockEnabled = next.lockEnabled
+        sourceLockUnlocked = next.unlocked
+    }
+
+    fun unlockSources() {
+        sourceLockUnlocked = true
+    }
+
+    fun relockSources() {
+        if (lockEnabled) sourceLockUnlocked = false
+    }
+
+    // U18 外观三档（跟随系统 / 浅色 / 深色）
+    private val appearanceState = mutableStateOf(AppAppearanceMode.fromRaw(sp.getString(AppAppearanceMode.KEY, null)))
+    var appearance: AppAppearanceMode
+        get() = appearanceState.value
+        set(v) { appearanceState.value = v; sp.edit().putString(AppAppearanceMode.KEY, v.raw).apply() }
+    fun isDarkTheme(systemDark: Boolean): Boolean = appearance.isDark(systemDark)
+
+    init {
+        if (!sp.contains(KEY_ADULT_CHANNELS) && !sp.contains(KEY_ADULT_MANGA) && !sp.contains(KEY_ADULT_HUANGGUO)) {
+            val master = adultState.value
+            sp.edit()
+                .putBoolean(KEY_ADULT_CHANNELS, master)
+                .putBoolean(KEY_ADULT_MANGA, master)
+                .putBoolean(KEY_ADULT_HUANGGUO, master)
+                .apply()
+        }
+    }
+
+    fun setAdultGate(state: app.iduanju.core.adult.AdultGateState) {
+        adultUnlocked = state.master
+        adultChannels = state.channels
+        adultManga = state.manga
+        adultHuangguo = state.huangguo
+    }
     var liveFavoriteChannels by mutableStateOf<Set<String>>(readStringList(KEY_LIVE_FAVORITES).toSet())
         private set
     var homeOrder by mutableStateOf<List<String>>(readStringList(KEY_HOME_ORDER))
@@ -289,6 +357,11 @@ class SettingsStore(ctx: Context) {
         bottomTabOrderState.value = readStringList(KEY_BOTTOM_TAB_ORDER)
         bottomTabLabelsState.value = readRawStringMap(KEY_BOTTOM_TAB_LABELS)
         adultState.value = sp.getBoolean("gate.adult", false)
+        adultChannelsState.value = sp.getBoolean(KEY_ADULT_CHANNELS, adultState.value)
+        adultMangaState.value = sp.getBoolean(KEY_ADULT_MANGA, adultState.value)
+        adultHuangguoState.value = sp.getBoolean(KEY_ADULT_HUANGGUO, adultState.value)
+        lockEnabledState.value = sp.getBoolean(KEY_SOURCE_LOCK, false)
+        appearanceState.value = AppAppearanceMode.fromRaw(sp.getString(AppAppearanceMode.KEY, null))
         liveFavoriteChannels = readStringList(KEY_LIVE_FAVORITES).toSet()
         homeOrder = readStringList(KEY_HOME_ORDER)
         homeHidden = readStringList(KEY_HOME_HIDDEN).toSet() - "hongguo"
@@ -537,6 +610,10 @@ class SettingsStore(ctx: Context) {
     }
 
     companion object {
+        private const val KEY_ADULT_CHANNELS = "stv.sources.adultChannels"
+        private const val KEY_ADULT_MANGA = "stv.sources.adultManga"
+        private const val KEY_ADULT_HUANGGUO = "stv.sources.huangguo"
+        private const val KEY_SOURCE_LOCK = "stv.sources.lock"
         private const val KEY_HOME_ORDER = "stv.home.sourceOrder"
         private const val KEY_HOME_HIDDEN = "stv.home.hiddenSources"
         private const val KEY_HOME_FOLDERS = "stv.home.folders"
@@ -586,6 +663,11 @@ class SettingsStore(ctx: Context) {
     var playbackCacheMB: Int
         get() = sp.getInt("playbackCacheMB", 600).coerceIn(100, 2000)
         set(v) { sp.edit().putInt("playbackCacheMB", v.coerceIn(100, 2000)).apply() }
+
+    /** U17：长视频字节预算预缓冲（对标 iOS `BufferSettings`，独立磁盘池 `LongVideoCache` 2 GB LRU）。 */
+    var longVideoPrefetchMB: Int
+        get() = app.iduanju.core.playback.PrefetchSettings.sanitize(sp.getInt(app.iduanju.core.playback.PrefetchSettings.KEY, app.iduanju.core.playback.PrefetchSettings.DEFAULT_MB))
+        set(v) { sp.edit().putInt(app.iduanju.core.playback.PrefetchSettings.KEY, app.iduanju.core.playback.PrefetchSettings.sanitize(v)).apply() }
 
     var danmakuArea: Float
         get() = sp.getFloat("danmakuArea", 1f / 3f)

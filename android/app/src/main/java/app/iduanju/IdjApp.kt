@@ -108,6 +108,8 @@ class IdjApp : Application(), coil.ImageLoaderFactory {
             }
         }
         app.iduanju.core.novel.LegadoWebView.backstage = app.iduanju.novel.AndroidBackstageWebView(this)
+        // U20：脚本触发的交互式浏览器（java.startBrowserAwait）；对标 iOS LegadoBrowser.openBlocking。
+        app.iduanju.core.novel.LegadoWebView.browser = app.iduanju.novel.AndroidInteractiveBrowser()
         app.iduanju.core.novel.LegadoCookies.bridge = object : app.iduanju.core.novel.LegadoCookies.PlatformBridge {
             override fun getCookies(url: String): String? = runCatching { android.webkit.CookieManager.getInstance().getCookie(url) }.getOrNull()
             override fun setCookie(url: String, cookieHeader: String) {

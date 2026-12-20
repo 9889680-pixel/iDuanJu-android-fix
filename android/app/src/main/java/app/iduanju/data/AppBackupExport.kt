@@ -538,9 +538,14 @@ private fun AppBackup.buildPortable(ctx: Context, app: IdjApp): JSONObject {
         put("showMangaTab", st.showMangaTab)
         put("showNovelTab", st.showNovelTab)
         put("showMusicTab", st.showMusicTab)
+        // U14/U25：三分开关与总开关也进 homePrefs（与 iOS homePrefs.adultChannels / adultManga 同键）。
+        put("adultChannels", st.adultChannels)
+        put("adultManga", st.adultManga)
+        put("adultMaster", st.adultUnlocked)
     })
 
-    out.put("adultUnlocked", app.settings.adultUnlocked)
+    // U14/U25：adultUnlocked 保持 iOS 语义（黄果），总开关另存 homePrefs.adultMaster。
+    out.put("adultUnlocked", app.settings.adultHuangguo)
     out.put("adStripEnabled", app.settings.adStripEnabled)
     return out
 }

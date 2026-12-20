@@ -3,6 +3,7 @@ package app.iduanju.data
 import android.content.Context
 import android.util.Base64
 import app.iduanju.IdjApp
+import app.iduanju.core.adult.AdultGateState
 import app.iduanju.core.hls.HLSAdFilter
 import app.iduanju.core.manga.MangaItem
 import app.iduanju.core.novel.LegadoCookies
@@ -712,7 +713,19 @@ private fun AppBackup.mergePortable(ctx: Context, app: IdjApp, portable: JSONObj
         }
     }
 
-    if (portable.has("adultUnlocked")) app.settings.adultUnlocked = portable.optBoolean("adultUnlocked", false)
+    // U14/U25：adultUnlocked 在 iOS 备份里只等于黄果，三分开关在 homePrefs 里；
+    // 旧版 Android 备份只有 adultUnlocked，当时它是总开关。两种来源都没有时不碰现有设置。
+    val hpGate = portable.optJSONObject("homePrefs")
+    val hasGateKeys = portable.has("adultUnlocked") ||
+        (hpGate != null && (hpGate.has("adultChannels") || hpGate.has("adultManga") || hpGate.has("adultMaster")))
+    if (hasGateKeys) {
+        app.settings.setAdultGate(AdultGateState.fromBackup(
+            homePrefsAdultChannels = hpGate?.takeIf { it.has("adultChannels") }?.optBoolean("adultChannels"),
+            homePrefsAdultManga = hpGate?.takeIf { it.has("adultManga") }?.optBoolean("adultManga"),
+            homePrefsAdultMaster = hpGate?.takeIf { it.has("adultMaster") }?.optBoolean("adultMaster"),
+            adultUnlocked = if (portable.has("adultUnlocked")) portable.optBoolean("adultUnlocked", false) else null,
+        ))
+    }
     if (portable.has("adStripEnabled")) {
         val ad = portable.optBoolean("adStripEnabled", true)
         app.settings.adStripEnabled = ad
