@@ -254,6 +254,8 @@ class _DesktopShellState extends State<DesktopShell> {
                   ctrl.closeOverlays();
                 } else if (ctrl.windowFullScreen) {
                   ctrl.togglePlayerFullScreen(false);
+                } else if (ctrl.desktopFullScreen) {
+                  ctrl.toggleDesktopFullScreen(false);
                 } else if (ctrl.activeTab == NavTab.comic && ctrl.comicImmersive) {
                   ctrl.setComicImmersive(false);
                 }

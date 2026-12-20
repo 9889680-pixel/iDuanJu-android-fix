@@ -27,6 +27,57 @@ part 'controller/app_controller_telegram.dart';
 
 enum NavTab { home, discover, player, comic, novel, music, telegram, plugins }
 
+/// Pure state machine for Issue #142 (desktop fullscreen keeping OS taskbar visible).
+class DesktopFullScreenState {
+  bool windowMaximized = false;
+  bool windowFullScreen = false;
+  bool desktopFullScreen = false;
+  bool wasMaximizedBeforeDesktopFullScreen = false;
+
+  bool get isImmersivePlayer => windowFullScreen || desktopFullScreen;
+
+  /// Returns whether `windowManager.maximize()` should be called on entry.
+  bool enterDesktopFullScreen({required bool currentlyMaximized}) {
+    wasMaximizedBeforeDesktopFullScreen = currentlyMaximized;
+    windowFullScreen = false;
+    desktopFullScreen = true;
+    if (!currentlyMaximized) {
+      windowMaximized = true;
+      return true;
+    }
+    windowMaximized = true;
+    return false;
+  }
+
+  /// Returns whether `windowManager.unmaximize()` should be called on exit.
+  bool exitDesktopFullScreen() {
+    desktopFullScreen = false;
+    if (!wasMaximizedBeforeDesktopFullScreen) {
+      windowMaximized = false;
+      return true;
+    }
+    return false;
+  }
+
+  bool onWindowMaximizedChanged(bool v) {
+    final changed = windowMaximized != v || (!v && desktopFullScreen);
+    windowMaximized = v;
+    if (!v && desktopFullScreen) {
+      desktopFullScreen = false;
+    }
+    return changed;
+  }
+
+  bool onWindowFullScreenChanged(bool v) {
+    final changed = windowFullScreen != v || (v && desktopFullScreen);
+    windowFullScreen = v;
+    if (v && desktopFullScreen) {
+      desktopFullScreen = false;
+    }
+    return changed;
+  }
+}
+
 class NextDramaRecommendation {
   final MediaItem item;
   final int tier; // 1: 下一季, 2: 同类/详情推荐, 3: 热播推荐
@@ -300,8 +351,14 @@ class AppController extends ChangeNotifier {
   final Map<String, DateTime> _deniedDomainAuthUntil = {};
   Future<void> _domainDialogSerial = Future.value();
   // Window & tray state
-  bool windowMaximized = false;
-  bool windowFullScreen = false;
+  final DesktopFullScreenState _windowState = DesktopFullScreenState();
+  bool get windowMaximized => _windowState.windowMaximized;
+  set windowMaximized(bool v) => _windowState.windowMaximized = v;
+  bool get windowFullScreen => _windowState.windowFullScreen;
+  set windowFullScreen(bool v) => _windowState.windowFullScreen = v;
+  bool get desktopFullScreen => _windowState.desktopFullScreen;
+  set desktopFullScreen(bool v) => _windowState.desktopFullScreen = v;
+  bool get isImmersivePlayer => _windowState.isImmersivePlayer;
 
   // Comic Reader state
   MediaDetail? activeComic;
