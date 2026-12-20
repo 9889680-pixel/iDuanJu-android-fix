@@ -11,9 +11,13 @@ val MIN_SDK_VERSION = 21
 android {
     // Local color-bar fixture is Debug-only; no sample media is added to a Release artifact.
     sourceSets.getByName("debug").assets.srcDir("../../STVTests/Fixtures")
+    sourceSets.getByName("debug").assets.srcDir("../../examples/plugins")
     // Exact user collection supplied locally for native QA, never bundled in a release APK.
     sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/novel-qa-assets"))
     sourceSets.getByName("androidTest").assets.srcDir("../../STVTests/Fixtures")
+    sourceSets.getByName("androidTest").assets.srcDir("../../examples/plugins/rss-demo")
+    sourceSets.getByName("androidTest").assets.srcDir("../../shared/rss")
+    sourceSets.getByName("androidTest").assets.srcDir("../../examples/plugins")
 
     namespace = "app.iduanju"
     compileSdk = 35
@@ -113,6 +117,7 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.8.5")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("androidx.work:work-runtime-ktx:2.10.3")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-effect:1.5.1")
@@ -142,6 +147,7 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("net.sf.kxml:kxml2:2.3.0")
     // JVM 字体镜像 fallback 单测（ReaderFontDownloadTest）用，与 core 的 testImplementation 版本一致
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     androidTestImplementation(platform("androidx.compose:compose-bom:2024.12.01"))

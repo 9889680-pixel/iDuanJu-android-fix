@@ -42,6 +42,16 @@ class IdjApp : Application(), coil.ImageLoaderFactory {
         private set
     lateinit var musicPlayer: app.iduanju.music.MusicPlayerController
         private set
+    val toolStore by lazy { app.iduanju.tool.ToolStore(this) }
+    val toolFiles by lazy { app.iduanju.tool.ToolFileBridge(this) }
+    val toolStreams by lazy { app.iduanju.tool.ToolStreamBridge() }
+    val rssStore by lazy { app.iduanju.rss.RssStore(this) }
+    val rssRepository by lazy {
+        app.iduanju.rss.RssRepository(
+            app.iduanju.rss.RssStoreStorage(rssStore),
+            pluginLoader = { plugins.rss(it) },
+        )
+    }
 
     /** Covers: 黄果 CDNs obfuscate images (AES / XOR) — decoded in an OkHttp interceptor. */
     override fun newImageLoader(): coil.ImageLoader = coil.ImageLoader.Builder(this)
@@ -67,6 +77,7 @@ class IdjApp : Application(), coil.ImageLoaderFactory {
         app.iduanju.ui.components.StartupCrashLog.install(this)
         settings = SettingsStore(this)
         contentFilter = app.iduanju.data.ContentFilterStore(this).also { it.apply() }
+        app.iduanju.core.plugin.PluginHost.toolCapabilityBridge = app.iduanju.tool.ToolHostBridge::handle
         app.iduanju.core.novel.NovelSources.configureStorage(filesDir)
         HGPlayerDevice.storageDir = filesDir
         app.iduanju.core.hongguo.HGNet.playerUsesSystemProxy = settings.playerUsesSystemProxy
@@ -92,6 +103,8 @@ class IdjApp : Application(), coil.ImageLoaderFactory {
         lxMusicStore = app.iduanju.music.LXMusicSourceStore(this)
         musicFreeStore = app.iduanju.music.MusicFreePluginStore(this)
         musicPlayer = app.iduanju.music.MusicPlayerController(this, musicStore)
+        val rssPrefs = getSharedPreferences("rss", MODE_PRIVATE)
+        app.iduanju.rss.RssSyncWorker.schedule(this, rssPrefs.getBoolean("background", false))
         // idj1 novel plugins: core engine asks the app for a plugin instance; the reader's progress writes push
         // to the site's official bookshelf through the shared PluginAccountManager (SPEC_ZH §6.6).
         app.iduanju.core.plugin.PluginNovelBridge.resolver = { id ->

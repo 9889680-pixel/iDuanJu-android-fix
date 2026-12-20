@@ -51,6 +51,7 @@ internal object SyncPrefKeys {
             "gate.adult", "stv.sources.adultChannels", "stv.sources.adultManga", "stv.sources.huangguo",
             "stv.hls.adstrip", "adStrip",
             "stv.home.showChannels", "stv.home.showManga", "stv.home.showNovel", "stv.home.showMusic",
+            "stv.home.showRss", "stv.home.showTools",
             "stv.home.sourceOrder", "stv.home.hiddenSources", "stv.home.folders",
             "stv.home.sourceAliases", "stv.search.pinnedSources",
             SettingsStore.KEY_BOTTOM_TAB_ORDER, SettingsStore.KEY_BOTTOM_TAB_LABELS,

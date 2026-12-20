@@ -811,6 +811,8 @@ extension AppControllerSourcesExt on AppController {
       ensureMusicHubLoaded();
     } else if (tab == NavTab.telegram) {
       ensureTelegramLoaded();
+    } else if (tab == NavTab.rss || tab == NavTab.tools) {
+      ensureResourcesLoaded();
     } else if (tab == NavTab.plugins) {
       refreshLogs();
     }
@@ -856,6 +858,8 @@ extension AppControllerSourcesExt on AppController {
       if (novelPlugins.isNotEmpty) NavTab.novel,
       NavTab.music,
       if (settings.enableTelegram) NavTab.telegram,
+      NavTab.rss,
+      NavTab.tools,
       NavTab.plugins,
     ];
     return AppController.resolveOrderedNavTabs(

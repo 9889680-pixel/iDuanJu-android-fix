@@ -14,6 +14,7 @@ import 'ffi_bridge.dart';
 import 'http_proxy_override.dart';
 import 'models.dart';
 import 'novel_models.dart';
+import 'resource_models.dart';
 import 'season_parser.dart';
 import 'tg_models.dart';
 
@@ -23,9 +24,10 @@ part 'controller/app_controller_discover.dart';
 part 'controller/app_controller_playback.dart';
 part 'controller/app_controller_comic_music.dart';
 part 'controller/app_controller_plugins.dart';
+part 'controller/app_controller_resources.dart';
 part 'controller/app_controller_telegram.dart';
 
-enum NavTab { home, discover, player, comic, novel, music, telegram, plugins }
+enum NavTab { home, discover, player, comic, novel, music, telegram, rss, tools, plugins }
 
 /// Pure state machine for Issue #142 (desktop fullscreen keeping OS taskbar visible).
 class DesktopFullScreenState {
@@ -157,6 +159,26 @@ class AppController extends ChangeNotifier {
   Map<String, PluginAccountProfile> accountProfiles = {};
   AppSettings settings = const AppSettings();
   List<CoreLogEntry> logs = [];
+
+  List<RssFeedInfo> rssFeeds = [];
+  List<RssArticleInfo> rssArticles = [];
+  List<String> rssGroups = [];
+  String? rssFeedId;
+  String? rssGroup;
+  String rssFilter = 'all';
+  String rssQuery = '';
+  RssArticleInfo? rssArticle;
+  bool loadingRss = false;
+  String? rssError;
+  List<DesktopToolInfo> toolEntries = [];
+  Set<String> toolFavorites = {};
+  List<String> toolRecent = [];
+  List<ToolHistoryInfo> toolHistory = [];
+  DesktopToolInfo? activeTool;
+  Map<String, dynamic> toolValues = {};
+  List<Map<String, dynamic>> toolResultComponents = [];
+  bool runningTool = false;
+  String? toolError;
 
   // Narrow ValueNotifiers so theme/media ticks NEVER force root MaterialApp or full-shell rebuilds
   late final ValueNotifier<({ThemeMode mode, String fontPreset})> themeNotifier = ValueNotifier(
@@ -1248,6 +1270,8 @@ class AppController extends ChangeNotifier {
     NavTab.novel,
     NavTab.music,
     NavTab.telegram,
+    NavTab.rss,
+    NavTab.tools,
     NavTab.plugins,
   ];
 
@@ -1258,6 +1282,8 @@ class AppController extends ChangeNotifier {
     NavTab.novel => 'novel',
     NavTab.music => 'music',
     NavTab.telegram => 'telegram',
+    NavTab.rss => 'rss',
+    NavTab.tools => 'tools',
     NavTab.plugins => 'profile',
     NavTab.player => 'player',
   };
@@ -1269,6 +1295,8 @@ class AppController extends ChangeNotifier {
     'novel' => NavTab.novel,
     'music' => NavTab.music,
     'telegram' => NavTab.telegram,
+    'rss' => NavTab.rss,
+    'tools' => NavTab.tools,
     'profile' => NavTab.plugins,
     _ => null,
   };
@@ -1280,6 +1308,8 @@ class AppController extends ChangeNotifier {
     NavTab.novel => '小说',
     NavTab.music => '音乐',
     NavTab.telegram => '频道',
+    NavTab.rss => '阅读',
+    NavTab.tools => '工具',
     NavTab.plugins => '我的',
     NavTab.player => '播放',
   };

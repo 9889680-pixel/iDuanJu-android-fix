@@ -375,9 +375,12 @@ class PluginHost(
             is Map<*, *> -> JSONObject(v).toString(); is List<*> -> JSONArray(v).toString()
             else -> JSONObject.quote(v.toString())
         }
+        if (name.startsWith("file.") || name.startsWith("stream.") || name.startsWith("web.") || name.startsWith("tool.")) {
+            return out(callToolHost(name, a))
+        }
         return when (name) {
             "host.version" -> out(JSONObject().put("app", PluginManifest.APP_VERSION).put("spec", "idj1"))
-            "host.has" -> out(str("cap") in setOf("http", "http.direct", "http.cookies", "cookie", "cookieShare", "html", "crypto.hash", "crypto.hmac", "crypto.aes", "crypto.rsa", "codec", "m3u8", "storage", "settings", "url"))
+            "host.has" -> out(str("cap").let { cap -> cap in setOf("http", "http.direct", "http.cookies", "cookie", "cookieShare", "html", "crypto.hash", "crypto.hmac", "crypto.aes", "crypto.rsa", "codec", "m3u8", "storage", "settings", "url", "rss", "files", "streams", "web") || cap.startsWith("component.") })
             "http.request" -> out(httpRequest(a))
             "http.allowed" -> out(allowed(str("url")))
             "cookie.get" -> out(cookieGet(a))
@@ -416,6 +419,7 @@ class PluginHost(
             "codec.gunzip" -> out(String(gunzip(dec(str("data"), "base64")), Charsets.UTF_8))
             "codec.unpack" -> out(JSUnpacker.unpack(str("js")) ?: "")
             "m3u8.parse" -> out(m3u8(str("text"), str("base")))
+            "rss.parse" -> out(rssParse(a))
             "storage.get" -> { needStorage(); out(synchronized(kv) { kv.opt(str("k")) }) }
             "storage.set", "storage.remove" -> {
                 needStorage()
@@ -436,6 +440,34 @@ class PluginHost(
             "log" -> { log("📝 " + str("m").take(500)); null }
             else -> throw PluginException("E_UNSUPPORTED", "未知的宿主能力 $name")
         }
+    }
+
+    private fun callToolHost(name: String, args: JSONObject): Any? {
+        val allowed = when {
+            name.startsWith("file.") -> if (name == "file.write") manifest.files && manifest.downloads else manifest.files
+            name.startsWith("stream.") -> manifest.streams
+            name.startsWith("web.") -> manifest.web
+            else -> manifest.type == PluginType.tool
+        }
+        if (!allowed) throw PluginException("E_PERMISSION", "manifest 没有声明 $name 所需权限")
+        val bridge = toolCapabilityBridge ?: throw PluginException("E_UNSUPPORTED", "当前平台未实现 $name")
+        return bridge.invoke(manifest, name, args)
+    }
+
+    private fun rssParse(args: JSONObject): JSONObject {
+        val feed = app.iduanju.core.rss.RssFeedParser.parse(args.optString("text"), args.optString("sourceUrl"))
+        val articles = JSONArray()
+        feed.articles.forEach { article ->
+            articles.put(JSONObject()
+                .put("id", article.id).put("title", article.title).put("link", article.link)
+                .put("author", article.author).put("publishedAtMs", article.publishedAtMs)
+                .put("updatedAtMs", article.updatedAtMs).put("summary", article.summary)
+                .put("content", article.content).put("cover", article.cover)
+                .put("read", article.read).put("starred", article.starred).put("readLater", article.readLater)
+                .put("tags", JSONArray(article.tags)))
+        }
+        return JSONObject().put("title", feed.title).put("siteUrl", feed.siteUrl)
+            .put("icon", feed.icon).put("articles", articles)
     }
 
     private fun needStorage() { if (!manifest.storage) throw PluginException("E_PERMISSION", "manifest 没有声明 permissions.storage") }
@@ -652,6 +684,7 @@ class PluginHost(
         val FORBIDDEN_HEADERS = setOf("cookie", "cookie2", "host", "proxy-authorization", "connection",
             "content-length", "transfer-encoding", "te", "upgrade", "proxy-connection", "keep-alive")
 
+        @Volatile var toolCapabilityBridge: ((PluginManifest, String, JSONObject) -> Any?)? = null
         fun fail(m: String) = PluginException("E_INTERNAL", m)
 
         /**

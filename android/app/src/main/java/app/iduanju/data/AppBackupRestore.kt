@@ -4,6 +4,9 @@ import android.content.Context
 import android.util.Base64
 import app.iduanju.IdjApp
 import app.iduanju.core.adult.AdultGateState
+import app.iduanju.rss.RssBackup
+import app.iduanju.rss.RssStoreStorage
+import app.iduanju.tool.ToolBackup
 import app.iduanju.core.hls.HLSAdFilter
 import app.iduanju.core.manga.MangaItem
 import app.iduanju.core.novel.LegadoCookies
@@ -140,15 +143,25 @@ internal suspend fun AppBackup.restoreImpl(ctx: Context, parsed: JSONObject): Re
         }
         if (novelFiles != null) {
             val novelCache = NovelCache(File(ctx.filesDir, "novel-cache-v2"))
+            val rssFiles = mutableMapOf<String, JSONObject>()
             val nfKeys = novelFiles.keys()
             while (nfKeys.hasNext()) {
                 val rel = nfKeys.next()
-                if (rel.startsWith("android-books/") && rel.endsWith("/book.json") && isSafeRelativePath(rel)) {
+                if (rel in setOf("rss/subscriptions.json", "rss/articles.json", "rss/tombstones.json")) {
+                    runCatching {
+                        val text = String(unb64(novelFiles.optString(rel)), Charsets.UTF_8)
+                        require(text.toByteArray(Charsets.UTF_8).size <= 32 shl 20)
+                        rssFiles[rel] = JSONObject(text)
+                    }
+                } else if (rel.startsWith("android-books/") && rel.endsWith("/book.json") && isSafeRelativePath(rel)) {
                     val b64Data = novelFiles.optString(rel, "")
                     if (b64Data.isNotEmpty()) {
                         runCatching { novelCache.mergeBookJson(String(unb64(b64Data), Charsets.UTF_8)) }
                     }
                 }
+            }
+            if (rssFiles.isNotEmpty()) {
+                RssBackup(RssStoreStorage(app.rssStore)).importV2Files(rssFiles)
             }
         }
 
@@ -628,6 +641,10 @@ private fun AppBackup.mergePortable(ctx: Context, app: IdjApp, portable: JSONObj
         app.pluginAccounts.mergePortableProfiles(acctObj)
     }
 
+    portable.optJSONArray("toolItems")?.let { items ->
+        ToolBackup(app.toolStore).importJson(JSONObject().put("items", items))
+    }
+
     // Home ordering, folded sources & feature tab switches
     portable.optJSONObject("homePrefs")?.let { hp ->
         val st = app.settings
@@ -699,6 +716,8 @@ private fun AppBackup.mergePortable(ctx: Context, app: IdjApp, portable: JSONObj
         if (hp.has("showMangaTab")) st.updateShowMangaTab(hp.optBoolean("showMangaTab", true))
         if (hp.has("showNovelTab")) st.updateShowNovelTab(hp.optBoolean("showNovelTab", true))
         if (hp.has("showMusicTab")) st.updateShowMusicTab(hp.optBoolean("showMusicTab", true))
+        if (hp.has("showRssTab")) st.updateShowRssTab(hp.optBoolean("showRssTab", true))
+        if (hp.has("showToolsTab")) st.updateShowToolsTab(hp.optBoolean("showToolsTab", true))
     }
 
     // Content filter word lists (LWW)

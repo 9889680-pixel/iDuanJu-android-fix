@@ -321,6 +321,10 @@ class PluginStore(private val ctx: Context,
             app.iduanju.ui.profile.invalidateActorRanking()
         }
         runCatching { app.iduanju.IdjApp.instance.pluginAccounts.onPluginRemoved(id) }
+        runCatching { app.iduanju.IdjApp.instance.toolStore.clearPlugin(id) }
+        runCatching { app.iduanju.IdjApp.instance.toolFiles.clearPlugin(id) }
+        runCatching { app.iduanju.tool.WebToolSessions.clearPlugin(id) }
+        runCatching { app.iduanju.IdjApp.instance.toolStreams.clearPlugin(id) }
     }
 
     fun clearData(id: String) {
@@ -338,7 +342,11 @@ class PluginStore(private val ctx: Context,
             app.iduanju.ui.profile.invalidateActorRanking()
         }
         runCatching { app.iduanju.IdjApp.instance.pluginAccounts.onPluginDataCleared(id) }
-        log(id, "已清除 cookie 与插件存储")
+        runCatching { app.iduanju.IdjApp.instance.toolStore.clearPlugin(id) }
+        runCatching { app.iduanju.IdjApp.instance.toolFiles.clearPlugin(id) }
+        runCatching { app.iduanju.tool.WebToolSessions.clearPlugin(id) }
+        runCatching { app.iduanju.IdjApp.instance.toolStreams.clearPlugin(id) }
+        log(id, "已清除 cookie、插件存储与工具状态")
     }
 
     fun clearCookies(id: String) {
@@ -559,6 +567,10 @@ class PluginStore(private val ctx: Context,
         }
         for (id in ids) {
             runCatching { app.iduanju.IdjApp.instance.pluginAccounts.onPluginRemoved(id) }
+            runCatching { app.iduanju.IdjApp.instance.toolStore.clearPlugin(id) }
+            runCatching { app.iduanju.IdjApp.instance.toolFiles.clearPlugin(id) }
+            runCatching { app.iduanju.tool.WebToolSessions.clearPlugin(id) }
+            runCatching { app.iduanju.IdjApp.instance.toolStreams.clearPlugin(id) }
         }
         return removed
     }
@@ -679,6 +691,11 @@ class PluginStore(private val ctx: Context,
 
     /** Novel plugin runtime (shares the QuickJS instance with [video]) — idj1 `type: "novel"`. */
     fun novel(id: String): PluginNovel = PluginNovel(video(id).inst)
+
+    fun rss(id: String): app.iduanju.core.rss.RssPlugin = app.iduanju.core.rss.RssPlugin(video(id).inst)
+
+    fun rssPlugins(adultUnlocked: Boolean = false): List<Installed> =
+        visible(adultUnlocked).filter { it.type == "rss" }
 
     /** Enabled `type: "novel"` plugins, optionally filtered by a declared capability (e.g. `accountBookshelf`). */
     fun novelPlugins(adultUnlocked: Boolean = false, capability: String? = null): List<Installed> =
@@ -870,6 +887,10 @@ class PluginStore(private val ctx: Context,
             // type: "novel" (SPEC_ZH §6.6)
             "chapters", "content", "contentBatch", "reviews", "paragraphComments", "audioPlay",
             "accountBookshelf", "accountSetBookshelf", "accountReportNovelProgress",
+            // type: "rss" (SPEC_ZH §6.7)
+            "feeds", "articles", "article", "refresh", "setRead", "setStarred", "setReadLater",
+            // type: "tool" (SPEC_ZH §6.8)
+            "catalog", "view", "action", "task",
         )
         private val http: okhttp3.OkHttpClient get() = app.iduanju.core.plugin.PluginInstallHttp.client
 

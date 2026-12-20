@@ -110,6 +110,42 @@ globalThis.__host = (function (hr) { return function (n, a) {
       unpackPacker: (js) => call('codec.unpack', { js: String(js) })
     },
     m3u8: { parse: (text, baseUrl) => call('m3u8.parse', { text: String(text), base: baseUrl ? String(baseUrl) : '' }) },
+    rss: { parse: (text, sourceUrl) => call('rss.parse', { text: String(text), sourceUrl: String(sourceUrl || '') }) },
+    file: {
+      pick: async (o) => call('file.pick', o || {}),
+      readText: async (o) => call('file.readText', o || {}),
+      readBytes: async (o) => call('file.readBytes', o || {}),
+      stat: async (o) => call('file.stat', o || {}),
+      write: async (o) => call('file.write', o || {})
+    },
+    stream: {
+      openHttp: async (o) => call('stream.openHttp', o || {}),
+      openWebSocket: async (o) => call('stream.openWebSocket', o || {}),
+      next: async (o) => call('stream.next', o || {}),
+      send: async (o) => call('stream.send', o || {}),
+      close: async (o) => call('stream.close', o || {})
+    },
+    web: {
+      open: async (url) => call('web.open', { url: String(url) }),
+      navigate: async (url) => call('web.navigate', { url: String(url) }),
+      back: async () => call('web.back', {}), forward: async () => call('web.forward', {}), reload: async () => call('web.reload', {}),
+      query: async (selector) => call('web.query', { selector: String(selector) }),
+      queryAll: async (selector) => call('web.queryAll', { selector: String(selector) }),
+      click: async (selector) => call('web.click', { selector: String(selector) }),
+      fill: async (selector, value) => call('web.fill', { selector: String(selector), value: String(value) }),
+      select: async (selector, value) => call('web.select', { selector: String(selector), value: String(value) }),
+      check: async (selector, checked) => call('web.check', { selector: String(selector), checked: !!checked }),
+      scroll: async (x, y) => call('web.scroll', { x: x || 0, y: y || 0 }),
+      waitFor: async (selector, timeoutMs) => call('web.waitFor', { selector: String(selector), timeoutMs: timeoutMs || 10000 }),
+      extract: async (selector) => call('web.extract', { selector: String(selector) }),
+      evaluate: async (script) => call('web.evaluate', { script: String(script) }),
+      screenshot: async () => call('web.screenshot', {}), close: async () => call('web.close', {})
+    },
+    tool: {
+      progress: (value, text) => call('tool.progress', { value: value, text: text || '' }),
+      isCancelled: () => call('tool.isCancelled', {}),
+      share: (o) => call('tool.share', o || {}), download: (o) => call('tool.download', o || {}), open: (o) => call('tool.open', o || {})
+    },
     storage: {
       get: (k) => call('storage.get', { k: String(k) }),
       set: (k, v) => { call('storage.set', { k: String(k), v: v === undefined ? null : v }); },

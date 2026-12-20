@@ -9,7 +9,9 @@ import java.security.MessageDigest
 enum class PluginType(val label: String, val required: List<String>) {
     video("长视频", listOf("detail", "play")), shortdrama("短剧", listOf("detail", "play")),
     comic("漫画", listOf("detail", "pages")), live("直播", listOf("play")),
-    music("音乐", listOf("play")), novel("小说", listOf("detail", "chapters", "content"));
+    music("音乐", listOf("play")), novel("小说", listOf("detail", "chapters", "content")),
+    rss("RSS 阅读", listOf("feeds", "articles", "article")),
+    tool("工具", listOf("catalog"));
 }
 
 open class PluginException(val code: String, message: String) : Exception(message) {
@@ -56,6 +58,12 @@ data class PluginManifest(
     val loginUrl: String? = null,
     val cookieShare: List<CookieShareRule> = emptyList(),
     val proxy: String? = null,
+    val toolApiVersion: Int? = null,
+    val web: Boolean = false,
+    val webNetwork: Boolean = false,
+    val streams: Boolean = false,
+    val files: Boolean = false,
+    val downloads: Boolean = false,
     val raw: JSONObject,
 ) {
     val httpDomains get() = http
@@ -106,7 +114,7 @@ data class PluginManifest(
                 }
             }
         }
-        if (type == null) p += "type 只能是 video/shortdrama/comic/live/music/novel"
+        if (type == null) p += "type 只能是 video/shortdrama/comic/live/music/novel/rss/tool"
         type?.required?.forEach { if (it !in capabilities) p += "type=${type.name} 必须实现 $it" }
         for (s in settings) {
             if (!Regex("^[a-zA-Z][a-zA-Z0-9_]{0,31}$").matches(s.key)) p += "settings.key 不合法：${s.key}"
@@ -178,6 +186,12 @@ data class PluginManifest(
                 loginUrl = o.optString("loginUrl").ifEmpty { null },
                 cookieShare = cookieShare,
                 proxy = perms.optString("proxy").trim().ifEmpty { null },
+                toolApiVersion = if (o.has("toolApiVersion")) o.optInt("toolApiVersion", 0) else null,
+                web = perms.optBoolean("web"),
+                webNetwork = perms.optBoolean("webNetwork"),
+                streams = perms.optBoolean("streams"),
+                files = perms.optBoolean("files"),
+                downloads = perms.optBoolean("downloads"),
                 raw = o,
             )
         }

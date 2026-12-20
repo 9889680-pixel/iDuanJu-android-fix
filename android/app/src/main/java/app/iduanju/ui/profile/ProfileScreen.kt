@@ -8,9 +8,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -182,6 +184,20 @@ fun ProfileScreen(onOpenDetail: (String) -> Unit = {}) {
             LinkRow("漫画", ProfileIcons.manga, trailing = ia.manga.favorites.size.takeIf { it > 0 }?.let { "收藏 $it" }) { go("home/manga") }
             RowDivider()
             LinkRow("小说", ProfileIcons.manga, sub = "TXT、阅读书源、搜索与发现") { go("novel") }
+            RowDivider()
+            LinkRow(
+                "RSS 阅读",
+                Icons.Outlined.RssFeed,
+                sub = "RSS、Atom、OPML 与阅读插件",
+                trailing = ia.rssRepository.feeds.size.takeIf { it > 0 }?.let { "$it 个订阅" },
+            ) { go("rss") }
+            RowDivider()
+            LinkRow(
+                "工具",
+                Icons.Outlined.Build,
+                sub = "接口配方、原生小程序与受控网页工具",
+                trailing = ia.plugins.plugins.count { it.type == "tool" }.takeIf { it > 0 }?.let { "$it 个插件" },
+            ) { go("tools") }
             RowDivider()
             val loggedMusic = ia.musicStore.sourcePrefs.count { !it.customCookie.isNullOrBlank() }
             val totalMusicSrc = ia.musicStore.enabledOnlineSources.size + ia.musicStore.nasConfigs.size

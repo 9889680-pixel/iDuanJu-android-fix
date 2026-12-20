@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import app.iduanju.ui.RootScreen
 import app.iduanju.ui.theme.IdjTheme
 import app.iduanju.ui.theme.IdjThemeColors
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 object PipHost {
     val isInPip = mutableStateOf(false)
@@ -63,6 +65,10 @@ class MainActivity : ComponentActivity() {
         if (!startedOnce) {
             startedOnce = true
             mainHandler.postDelayed(autoRefreshSubsRunnable, 2_500L)
+            lifecycleScope.launch {
+                val rss = IdjApp.instance.rssRepository
+                if (rss.feeds.isNotEmpty()) rss.refresh()
+            }
         } else {
             IdjApp.instance.plugins.autoRefreshSubscriptionsIfNeeded()
         }

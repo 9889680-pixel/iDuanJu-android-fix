@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.RssFeed
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -126,6 +128,14 @@ fun SourcesScreen(onBack: () -> Unit) {
             SwitchRow("底部音乐入口", Icons.Filled.MusicNote, "在底部导航栏（平板侧栏）显示独立「音乐」标签", ia.settings.showMusicTab) {
                 ia.settings.updateShowMusicTab(it)
             }
+            RowDivider()
+            SwitchRow("RSS 阅读入口", Icons.Filled.RssFeed, "显示独立 RSS 阅读标签；可在页面内添加订阅", ia.settings.showRssTab) {
+                ia.settings.updateShowRssTab(it)
+            }
+            RowDivider()
+            SwitchRow("工具入口", Icons.Filled.Build, "显示工具库、收藏和最近结果", ia.settings.showToolsTab) {
+                ia.settings.updateShowToolsTab(it)
+            }
         }
         Group("底栏排序与命名", footer = "调整底部导航栏（平板与电视端侧栏）的顺序与短标签名称，支持 WebDAV 多端同步；建议 2–4 字（最多 12 字）。") {
             visibleBottomTabs.forEachIndexed { idx, tabKey ->
@@ -138,6 +148,8 @@ fun SourcesScreen(onBack: () -> Unit) {
                     BottomTabPrefs.KEY_DISCOVER -> Icons.Filled.GridView
                     BottomTabPrefs.KEY_MUSIC -> Icons.Filled.MusicNote
                     BottomTabPrefs.KEY_NOVEL -> Icons.Filled.MenuBook
+                    BottomTabPrefs.KEY_RSS -> Icons.Filled.RssFeed
+                    BottomTabPrefs.KEY_TOOLS -> Icons.Filled.Build
                     else -> Icons.Filled.Person
                 }
                 Row(
